@@ -70,6 +70,7 @@ const operatorOptions: {name: nushell.Operator , placeholder: string}[] =  [
   { name: "<=", placeholder: "Less than or equal" },
   { name: ">", placeholder: "Greater than" },
   { name: ">=", placeholder: "Greater than or equal" },
+  { name: "..", placeholder: "Numeric range" },
   { name: "=~", placeholder: "Matches regex" },
   { name: "!~", placeholder: "Matchesn't regex" },
   { name: "in", placeholder: "Value in list" },

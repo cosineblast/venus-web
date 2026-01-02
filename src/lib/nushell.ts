@@ -149,6 +149,8 @@ export const OperatorSchema = z.enum(["+"
   , "bit-shr"
   , "starts-with"
   , "ends-with"
-  , "++"]);
+  , "++"
+  , ".."
+]);
 
 export type Operator = z.infer<typeof OperatorSchema>;

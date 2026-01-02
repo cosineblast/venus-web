@@ -1,12 +1,12 @@
 
 <script lang="ts">
-  import { Handle, Position, type NodeProps } from '@xyflow/svelte';
+  import { Handle, Position, type NodeProps, type Node } from '@xyflow/svelte';
 
   type Data = {
     name: string,
   };
 
-  let { data }: NodeProps = $props();
+  let { data }: NodeProps<Node<Data>> = $props();
 </script>
 
 <div class="operator-node">

@@ -155,9 +155,20 @@ export namespace SyntaxTree {
       .with({ type: 'operator'}, operator => {
         output.push('(');
         render(operator.left, output);
-        output.push(') ');
+        output.push(')');
+
+        const isSpacelessOperator = operator.name == '..';
+
+        // the .. operator must not have spaces, but every operator must
+        if (!isSpacelessOperator) {
+          output.push(' ');
+        }
         output.push(operator.name)
-        output.push(' (');
+        if (!isSpacelessOperator) {
+          output.push(' ');
+        }
+
+        output.push('(');
         render(operator.right, output);
         output.push(')');
       })
