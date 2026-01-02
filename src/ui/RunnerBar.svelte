@@ -5,30 +5,54 @@
 
   type Props = {
     onRunClick: () => void;
-    text: Result<string, string>
+    output: Result<string, string>,
+    code: string
   };
 
-  let { onRunClick, text }: Props = $props();
+  let selectedDisplay: 'output' | 'code' = $state('output');
+
+  let { onRunClick, output, code }: Props = $props();
 
 </script>
 
 <div class="code">
 
+  <header>
+    <button onclick={onRunClick}> Run </button>
+
+    <right-part>
+      <div>
+        <input id="output_input" type="radio" name="display_option" value="output" bind:group={selectedDisplay} /> 
+
+        <label for="output_input">Output</label>
+      </div>
+
+      <div>
+        <input id="code_input" type="radio" name="display_option" value="code" bind:group={selectedDisplay}/> 
+
+        <label for="code_input">Code</label>
+      </div>
+      
+    </right-part>
+  </header>
+
   <div class="code-result pt-mono-regular">
-    {#if text.type == 'ok'}
-      {text.value}
 
-    {:else if text.type == 'error'}
-      <span class="error"> {text.message} </span>
-    {/if}
+      {#if selectedDisplay == 'output'}
+          {#if output.type == 'ok'}
+              {output.value}
+          {:else}
+            <span class="error"> {output.message} </span>
+          {/if}
+      {:else if selectedDisplay == 'code'}
+        {code}
+      {/if}
+
   </div>
-
-  <button class="run-button" onclick={onRunClick}>
-    Run
-  </button>
 </div>
 
 <style>
+
 
 .code {
   padding: 5px;
@@ -37,9 +61,24 @@
   font-size: 1.2em;
 
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
 
   height: 100%;
+  position: relative;
+}
+
+header {
+  display: flex;
+  border-bottom: 1px solid white;
+  margin-bottom: 2px;
+  padding-bottom: 5px;
+}
+
+header button {
+  border-right: 2px solid aquamarine;
+  border-left: 2px solid aquamarine;
+  padding: 5px;
+  border-radius: 2px;
 }
 
 .code-result {
@@ -47,13 +86,10 @@
   white-space: pre-wrap;
 }
 
-.run-button {
+header right-part {
   margin-left: auto;
-  font-size: 1.5em;
-  margin-right: 15px;
-  border: 2px solid aquamarine;
-  padding: 5px;
-  border-radius: 2px;
+  display: flex;
+  gap: 20px;
 }
 
 .error {

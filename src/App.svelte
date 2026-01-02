@@ -21,7 +21,7 @@
   import * as nushell from './lib/nushell';
 
   import '@xyflow/svelte/dist/style.css';
-    import type { Result } from './lib/util';
+    import { err, ok, type Result } from './lib/util';
 
   const nodeTypes: NodeTypes = {
     command: CommandUINode,
@@ -42,7 +42,8 @@
 
   let uiEdges = $state.raw([]);
 
-  let runnerText: Result<string, string> = $state({ type: 'ok', value: ':v'});
+  let runnerText: Result<string, string> = $state(ok(':v'));
+  let runnerCode: string = $state('":v"');
 
   let searchBarValue: string = $state('');
 
@@ -81,7 +82,8 @@
 
     match(commandTree)
       .with({type: 'error'}, async (error) => {
-        runnerText = { type: 'error', message: error.message };
+        runnerCode = '';
+        runnerText = err(error.message);
       })
       .with(P._, async ({value: tree}) => {
         const syntaxTree = InputTree.toSyntaxTree(tree);
@@ -92,16 +94,16 @@
         console.log({ syntaxTree });
         console.log({ source });
 
-        runnerText = { type: 'ok' , value: `Running ${source}...`};
+        runnerCode = source;
+        runnerText = ok('Running...');
 
         const result = await nushell.executeNushell(source);
 
         if (result.type == 'ok') {
-          runnerText = { type: 'ok' , value: result.value};
+          runnerText = ok(result.value);
         } else {
-          runnerText = { type: 'error', message: result.message };
+          runnerText = err(result.message);
         }
-
       });
   }
 
@@ -201,7 +203,8 @@
 
         <Pane defaultSize={10}>
           <RunnerBar
-             text={runnerText}
+             output={runnerText}
+             code={runnerCode}
              onRunClick={run} />
         </Pane>
 
