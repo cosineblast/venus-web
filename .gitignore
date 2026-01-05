@@ -10,7 +10,11 @@ lerna-debug.log*
 src/nu
 
 node_modules
-dist
+
+# the pages brach distributes stuff
+# i should probably setup an action for this
+# dist
+
 dist-ssr
 *.local
 
