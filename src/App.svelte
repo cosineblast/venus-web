@@ -103,6 +103,19 @@
           runnerText = ok(result.value);
         } else {
           runnerText = err(result.message);
+          return;
+        }
+
+        console.log({ result: result.value});
+
+        const pretty = await nushell.nushellPrettify(result.value);
+
+        if (pretty.type == 'ok') {
+          runnerText = ok(pretty.value);
+        } else {
+          runnerText = err(
+          `Error: Failed to prettify returned value.\nReturned value:${JSON.stringify(result.value)}\n${pretty.message}`
+          );
         }
       });
   }

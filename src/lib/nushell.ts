@@ -2,6 +2,7 @@
 import { match } from 'ts-pattern'
 import * as wasm_wrapper from '../nu/venus_wrapper'
 import * as z from 'zod';
+import * as util from './util';
 
 export type Result = {
   type: 'ok',
@@ -53,6 +54,13 @@ export async function executeNushell(source: string): Promise<Result> {
     })
     .with({ type: 'success'}, result => ({type: 'ok' as const, value: JSON.parse(result.value_json)}))
     .exhaustive()
+}
+
+export async function nushellPrettify(value: unknown): Promise<util.Result<string, string>> {
+  const json = JSON.stringify(value);
+
+  // TODO: zod validate this
+  return executeNushell(`r##'${json}'## | from json | table`);
 }
 
 
