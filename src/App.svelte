@@ -37,6 +37,7 @@
       type: 'result',
       position: { x: 0, y: 100 },
       data: {},
+      deletable: false
     },
   ]);
 
@@ -150,7 +151,8 @@
       { id: self.crypto.randomUUID(),
         position: { x: 0, y: 0 }, // TODO: find center of viewport
         data: data,
-        type: 'command'
+        type: 'command',
+        deletable: true
       }
     ];
 
@@ -163,8 +165,9 @@
           position: { x: 0, y: 0 },
           data: {
             text: placeholder,
-            literalType: name
+            literalType: name,
           },
+          deletable: true
         }
       ];
   }
@@ -175,6 +178,7 @@
           type: 'operator',
           position: { x: 0, y: 0 },
           data: { name },
+          deletable: true
         }
       ];
   }
