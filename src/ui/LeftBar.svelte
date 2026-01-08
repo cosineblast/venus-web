@@ -17,7 +17,7 @@ type Props = {
   category: 'commands' | 'data' | 'operators',
   onCategoryClick: (category: 'commands' | 'data' | 'operators') => void,
   onCommandClick: (index: number) => void,
-  onDataOptionClick: (name: nushell.AtomicLiteralType, placeholder: string) => void,
+  onDataOptionClick: (name: nushell.AtomicLiteralType | 'list', placeholder: string) => void,
   onOperatorOptionClick: (name: nushell.Operator) => void,
   searchValue: unknown
 }
@@ -141,7 +141,13 @@ const operatorOptions: {name: nushell.Operator , placeholder: string}[] =  [
             <span> {option.placeholder} </span>
           </button>
         {/each}
+
+        <button onclick={() => onDataOptionClick('list', 'list of values')}>
+          <span> list </span>
+          <span> [1, 2, 3] </span>
+        </button>
       </command-list>
+
 
     </scroll-container>
   {/if}

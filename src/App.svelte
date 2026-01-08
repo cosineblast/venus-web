@@ -41,14 +41,6 @@
       data: {},
       deletable: false
     },
-
-    {
-      id: 'aaa',
-      type: 'listData',
-      position: { x: 0, y: 0},
-      data: {},
-      deletable: false
-    }
   ]);
 
   let uiEdges = $state.raw([]);
@@ -168,7 +160,18 @@
 
   }
 
-  function onDataOptionClick(name: nushell.AtomicLiteralType, placeholder: string) {
+  function onDataOptionClick(name: nushell.AtomicLiteralType | 'list', placeholder: string) {
+
+    if (name == 'list') {
+      uiNodes = [...uiNodes, 
+        { id: self.crypto.randomUUID(),
+          type: 'listData',
+          position: { x: 0, y: 0 },
+          data: { },
+          deletable: true
+        }
+      ];
+    } else {
       uiNodes = [...uiNodes, 
         { id: self.crypto.randomUUID(),
           type: 'data',
@@ -180,6 +183,7 @@
           deletable: true
         }
       ];
+    }
   }
 
   function onOperatorOptionClick(name: nushell.Operator) {
