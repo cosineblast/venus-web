@@ -1,7 +1,6 @@
 
 import { match } from 'ts-pattern';
 import * as nushell from './nushell';
-import { assert } from './util';
 
 export type InputTree =
   {
@@ -15,6 +14,10 @@ export type InputTree =
     type: 'data',
     text: string,
     literalType: nushell.AtomicLiteralType
+  }  |
+  {
+    type: 'list_data',
+    operands: InputTree[]
   }  |
   {
     type: 'operator',
@@ -38,7 +41,12 @@ export type SyntaxTree =
     type: 'literal',
     literalType: nushell.AtomicLiteralType,
     text: string
-  } | {
+  } |
+  {
+    type: 'list_literal',
+    operands: SyntaxTree[]
+  } |
+  {
     type: 'operator',
     name: nushell.Operator,
     left: SyntaxTree,
@@ -83,6 +91,11 @@ export namespace InputTree {
           name: operator.name,
           left: toSyntaxTree(operator.left),
           right: toSyntaxTree(operator.right)
+        })
+      )
+      .with({type: 'list_data'}, (list): SyntaxTree => ({
+          type: 'list_literal',
+          operands: list.operands.map(operand => toSyntaxTree(operand))
         })
       )
       .exhaustive();
@@ -171,6 +184,17 @@ export namespace SyntaxTree {
         output.push('(');
         render(operator.right, output);
         output.push(')');
+      })
+      .with({ type: 'list_literal' }, list => {
+        output.push('[');
+
+        for (const operand of list.operands) {
+          output.push('(');
+          render(operand, output);
+          output.push(') ');
+        }
+        output.push(']');
+        
       })
       .exhaustive();
   }

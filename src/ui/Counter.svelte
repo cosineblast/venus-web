@@ -1,11 +1,18 @@
 <script lang="ts">
-  let count: number = $state(0)
+  type Props = {
+    count: number
+  };
+
+  let { count } = $props();
 
   const increment = () => {
     count += 1
   }
+
+  const decrement = () => {
+    count += 1
+  }
 </script>
 
-<button onclick={increment}>
-  count is {count}
-</button>
+<style>
+</style>

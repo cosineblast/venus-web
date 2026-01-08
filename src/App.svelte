@@ -8,6 +8,7 @@
   import ResultUINode from './ui/ResultUINode.svelte';
   import DataUINode from './ui/DataUINode.svelte';
   import OperatorUINode from './ui/OperatorUINode.svelte';
+  import ListDataUINode from './ui/ListDataUINode.svelte';
 
   import RunnerBar from './ui/RunnerBar.svelte'
   import { PaneGroup, Pane, PaneResizer } from 'paneforge';
@@ -27,7 +28,8 @@
     command: CommandUINode,
     result: ResultUINode,
     operator: OperatorUINode,
-    data: DataUINode
+    data: DataUINode,
+    listData: ListDataUINode
   };
 
   // MARK: Model
@@ -39,6 +41,14 @@
       data: {},
       deletable: false
     },
+
+    {
+      id: 'aaa',
+      type: 'listData',
+      position: { x: 0, y: 0},
+      data: {},
+      deletable: false
+    }
   ]);
 
   let uiEdges = $state.raw([]);

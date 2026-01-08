@@ -21,6 +21,10 @@ type InputNode =
     literalType: nushell.AtomicLiteralType,
   } |
   {
+    type: 'list_data',
+    parameterCount: number
+  } |
+  {
     type: 'operator',
     name: nushell.Operator,
   } |
@@ -32,7 +36,7 @@ const UINodeSchema = z.intersection(
   z.object({
     id: z.string(),
     position: z.object({ x: z.number(), y: z.number() }),
-  }),
+ }),
 
   z.discriminatedUnion('type', [
     z.object({ type: z.literal('result'), data: z.object() }),
@@ -63,6 +67,11 @@ const UINodeSchema = z.intersection(
       type: z.literal('operator'), data: z.object({
         name: nushell.OperatorSchema
       })
+    }),
+
+    z.object({
+      type: z.literal('listData'),
+      data: z.object({})
     }),
   ])
 
@@ -221,6 +230,32 @@ export class InputGraph {
           right: this.dfs(rightId)
         }
       })
+      .with({ type: 'list_data' }, (): InputTree => {
+
+          let sources_ = this.sources.get(root);
+
+          if (!sources_) { panic("no sources for node"); }
+
+          const sources = sources_.map(([node, handle]) => {
+            if (handle === null) {
+              panic("invalid null handle for data list node");
+            }
+            return [node, handle] as [NodeId, string];
+          });
+
+          sources.sort((l, r) => Number(l[1]) - Number(r[1]));
+
+          const operands: InputTree[] = [];
+
+          for (const source of sources) {
+            operands.push(this.dfs(source[0]));
+          }
+
+          return {
+            type: 'list_data',
+            operands: operands
+          };
+      })
       .with({type: 'result'}, () => {
         panic('Unexpected result root command type')
       })
@@ -258,6 +293,13 @@ function inputNodeFromUINode(uiNode: UINode): InputNode  {
     return {
       type: 'operator',
       name: uiNode.data.name
+    }
+  }
+
+  if (uiNode.type == 'listData') {
+    return {
+      type: 'list_data',
+      parameterCount: uiNode.data.parameterCount
     }
   }
 
