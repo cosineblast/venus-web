@@ -2,9 +2,8 @@
 <script lang="ts">
   import { Handle, Position, type NodeProps, type Node } from '@xyflow/svelte';
 
-  type Data = {
-    name: string,
-  };
+  import * as types from './types';
+  type Data = types.OperatorUINode.Data;
 
   let { data }: NodeProps<Node<Data>> = $props();
 </script>

@@ -1,25 +1,9 @@
 
-<script lang="ts" module>
-
-  type Parameter = {
-      name: string,
-      required: boolean,
-      isSwitch: boolean
-  };
-
-  export type Data = {
-    hasInput: boolean,
-    label: string,
-    parameters: Parameter[],
-
-    // TODO: use functional data structure library
-    selectedOptionalParameters: Set<string>,
-    enabledSwitches: Set<string>
-  };
-
-</script>
-
 <script lang="ts">
+  import * as types from './types';
+  type Data = types.CommandUINode.Data;
+  type Parameter = types.CommandUINode.Parameter;
+
   import { Handle, Position, type NodeProps, type Node, useSvelteFlow, useUpdateNodeInternals } from '@xyflow/svelte';
 
   let { updateNodeData } = useSvelteFlow();

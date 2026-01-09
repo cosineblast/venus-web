@@ -3,15 +3,12 @@
   import { Handle, Position, type Node, type NodeProps, useSvelteFlow } from '@xyflow/svelte';
   import * as nushell from '../lib/nushell';
 
-  let { id, data }: NodeProps<Node<NodeData>> = $props();
+  import * as types from './types';
+  type Data = types.DataUINode.Data;
+
+  let { id, data }: NodeProps<Node<Data>> = $props();
 
   let { updateNodeData } = useSvelteFlow();
-
-  type NodeData  = {
-    text: string,
-    literalType: nushell.AtomicLiteralType
-  };
-
 </script>
 
 <div class="data-node">

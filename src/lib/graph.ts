@@ -2,6 +2,8 @@
 import { type InputTree } from './syntax';
 import * as nushell from './nushell';
 import { match } from 'ts-pattern';
+import { type UINodeInfo } from '../ui/types';
+import * as types from '../ui/types';
 
 import { panic, type Result, ok, err, assert } from './util';
 
@@ -22,7 +24,6 @@ type InputNode =
   } |
   {
     type: 'list_data',
-    parameterCount: number
   } |
   {
     type: 'operator',
@@ -32,54 +33,6 @@ type InputNode =
     type: 'result'
   };
 
-const UINodeSchema = z.intersection(
-  z.object({
-    id: z.string(),
-    position: z.object({ x: z.number(), y: z.number() }),
- }),
-
-  z.discriminatedUnion('type', [
-    z.object({ type: z.literal('result'), data: z.object() }),
-    z.object({
-      type: z.literal('command'), data: z.object({
-        label: z.string(),
-        hasInput: z.boolean(),
-
-        parameters: z.array(z.object({
-          name: z.string(),
-          required: z.boolean(),
-          isSwitch: z.boolean()
-        })),
-
-        selectedOptionalParameters: z.set(z.string()),
-        enabledSwitches: z.set(z.string())
-      })
-    }),
-
-    z.object({
-      type: z.literal('data'), data: z.object({
-        text: z.string(),
-        literalType: nushell.AtomicLiteralTypeSchema,
-      })
-    }),
-
-    z.object({
-      type: z.literal('operator'), data: z.object({
-        name: nushell.OperatorSchema
-      })
-    }),
-
-    z.object({
-      type: z.literal('listData'),
-      data: z.object({})
-    }),
-  ])
-
-  );
-
-export type UINode = z.infer<typeof UINodeSchema>;
-
-const UINodesSchema = z.array(UINodeSchema);
 
 const UIEdgesSchema = z.array(z.object({
   source: z.string(),
@@ -100,8 +53,7 @@ export class InputGraph {
   ) { }
 
   // TODO: add input validation
-  static inputGraphFromUIGraph(uiNodes_: unknown, uiEdges_: unknown): InputGraph {
-    const uiNodes = UINodesSchema.parse(uiNodes_);
+  static inputGraphFromUIGraph(uiNodes: types.UINodeInfo[], uiEdges_: unknown): InputGraph {
     const uiEdges = UIEdgesSchema.parse(uiEdges_);
     
     const nodeInfo: Map<NodeId, InputNode> = new Map();
@@ -268,7 +220,7 @@ export class InputGraph {
 // throws if the data is invalid.
 //
 // TODO: use typebox or zod to validate input
-function inputNodeFromUINode(uiNode: UINode): InputNode  {
+function inputNodeFromUINode(uiNode: types.UINodeInfo): InputNode  {
   if (uiNode.id == 'result' || uiNode.type == 'result') {
     return { type: 'result' }
   }
@@ -299,7 +251,6 @@ function inputNodeFromUINode(uiNode: UINode): InputNode  {
   if (uiNode.type == 'listData') {
     return {
       type: 'list_data',
-      parameterCount: uiNode.data.parameterCount
     }
   }
 

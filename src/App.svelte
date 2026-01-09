@@ -1,13 +1,21 @@
 
+<script lang="ts" module>
+
+
+</script>
+
 <script lang="ts">
   import { match, P } from 'ts-pattern';
   import LeftBar, { type Command as LeftBarCommand } from './ui/LeftBar.svelte';
 
-  import CommandUINode from './ui/CommandUINode.svelte';
-  import { type Data as CommandUINodeData } from './ui/CommandUINode.svelte';
   import ResultUINode from './ui/ResultUINode.svelte';
+
+  import CommandUINode from './ui/CommandUINode.svelte';
+
   import DataUINode from './ui/DataUINode.svelte';
+
   import OperatorUINode from './ui/OperatorUINode.svelte';
+
   import ListDataUINode from './ui/ListDataUINode.svelte';
 
   import RunnerBar from './ui/RunnerBar.svelte'
@@ -22,7 +30,9 @@
   import * as nushell from './lib/nushell';
 
   import '@xyflow/svelte/dist/style.css';
-    import { err, ok, type Result } from './lib/util';
+  import { err, ok, type Result } from './lib/util';
+
+  import * as types from './ui/types';
 
   const nodeTypes: NodeTypes = {
     command: CommandUINode,
@@ -33,8 +43,7 @@
   };
 
   // MARK: Model
- 
-  let uiNodes = $state.raw([
+  let uiNodes: types.UINodeInfo[]  = $state.raw([
     { id: 'result',
       type: 'result',
       position: { x: 0, y: 100 },
@@ -43,6 +52,7 @@
     },
   ]);
 
+ 
   let uiEdges = $state.raw([]);
 
   let runnerText: Result<string, string> = $state(ok(':v'));
@@ -137,7 +147,7 @@
 
     let baseCommand = baseCommands.filter(command => command.name == commandName)[0];
 
-    const data: CommandUINodeData =  {
+    const data: types.CommandUINode.Data =  {
           label: baseCommand.name,
           hasInput: nushell.Command.hasInput(baseCommand),
           parameters: baseCommand.params.map(param => ({
@@ -167,7 +177,7 @@
         { id: self.crypto.randomUUID(),
           type: 'listData',
           position: { x: 0, y: 0 },
-          data: { },
+          data: {},
           deletable: true
         }
       ];
