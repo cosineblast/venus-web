@@ -2,12 +2,11 @@
 import { type InputTree } from './syntax';
 import * as nushell from './nushell';
 import { match } from 'ts-pattern';
-import { type UINodeInfo } from '../ui/types';
 import * as types from '../ui/types';
 
 import { panic, type Result, ok, err, assert } from './util';
 
-import * as z from 'zod';
+import { type Edge } from '@xyflow/svelte';
 
 type NodeId = string;
 
@@ -33,14 +32,6 @@ type InputNode =
     type: 'result'
   };
 
-
-const UIEdgesSchema = z.array(z.object({
-  source: z.string(),
-  target: z.string(),
-  targetHandle: z.string().optional()
-}));
-
-
 //  this type represents the directed graph of the nodes and edges drawn
 //  by the user.
 export class InputGraph {
@@ -53,8 +44,7 @@ export class InputGraph {
   ) { }
 
   // TODO: add input validation
-  static inputGraphFromUIGraph(uiNodes: types.UINodeInfo[], uiEdges_: unknown): InputGraph {
-    const uiEdges = UIEdgesSchema.parse(uiEdges_);
+  static inputGraphFromUIGraph(uiNodes: types.UINodeInfo[], uiEdges: Edge[]): InputGraph {
     
     const nodeInfo: Map<NodeId, InputNode> = new Map();
 

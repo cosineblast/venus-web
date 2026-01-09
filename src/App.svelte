@@ -1,27 +1,18 @@
 
-<script lang="ts" module>
-
-
-</script>
-
 <script lang="ts">
   import { match, P } from 'ts-pattern';
   import LeftBar, { type Command as LeftBarCommand } from './ui/LeftBar.svelte';
 
   import ResultUINode from './ui/ResultUINode.svelte';
-
   import CommandUINode from './ui/CommandUINode.svelte';
-
   import DataUINode from './ui/DataUINode.svelte';
-
   import OperatorUINode from './ui/OperatorUINode.svelte';
-
   import ListDataUINode from './ui/ListDataUINode.svelte';
 
   import RunnerBar from './ui/RunnerBar.svelte'
   import { PaneGroup, Pane, PaneResizer } from 'paneforge';
 
-  import { SvelteFlow, Background, type NodeTypes } from '@xyflow/svelte';
+  import { SvelteFlow, Background, type NodeTypes, type Edge } from '@xyflow/svelte';
 
   import { InputGraph } from './lib/graph';
 
@@ -53,7 +44,7 @@
   ]);
 
  
-  let uiEdges = $state.raw([]);
+  let uiEdges: Edge[] = $state.raw([]);
 
   let runnerText: Result<string, string> = $state(ok(':v'));
   let runnerCode: string = $state('":v"');
