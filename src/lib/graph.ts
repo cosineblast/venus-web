@@ -37,7 +37,7 @@ type InputNode =
 //             │                           
 //             │                           
 // ┌───────────┤                  ┌──────┐ 
-// │ implicit  o  ◄────────────── │nodeID│ 
+// │    ...    o  ◄────────────── │nodeID│ 
 // └───────────┘                  └──────┘ 
 type EdgeFrom = {
   nodeID: string,
@@ -92,33 +92,33 @@ export class InputGraph {
       return err('too many nodes linked to result node');
     }
 
-    let {nodeID}  = resultSources[0];
-
-    return ok(this.dfs(nodeID));
+    return ok(this.dfs(resultSources[0]));
   }
   
-  // creates a InputTree out of a section of a graph, starting at 'root'.
-  // assumes root is in the graph and is a command node
-  private dfs(root: NodeId): InputTree {
-    const node = this.nodeInfo.get(root) ?? panic('root not is not in graph!');
+  // creates a InputTree out of a section of a graph, starting at the node
+  // in evidence by the given edge part.
+  private dfs(edge: EdgeFrom): InputTree {
+    const {nodeID} = edge;
+    
+    const node = this.nodeInfo.get(edge.nodeID) ?? panic('root not is not in graph!');
 
     return match(node)
       .returnType<InputTree>()
       .with({ type: 'command' }, (command): InputTree => {
         // for now, commands can only have one input, the pipe input
-        const graphSources = this.sources.get(root);
+        const graphSources = this.sources.get(nodeID);
 
         if (!graphSources) {
           panic('command node is in DFS but has no sources');
         }
 
         const inputSource = graphSources.filter(source => source.targetHandle == COMMAND_INPUT_HANDLE_ID);
-        const input = inputSource.length == 0 ? null : this.dfs(inputSource[0].nodeID);
+        const input = inputSource.length == 0 ? null : this.dfs(inputSource[0]);
 
         const parameters =
           graphSources
           .filter(source => source.targetHandle != COMMAND_INPUT_HANDLE_ID)
-          .map(source => [source.targetHandle, this.dfs(source.nodeID)] as [string, InputTree])
+          .map(source => [source.targetHandle, this.dfs(source)] as [string, InputTree])
 
         const switches = command.switches;
 
@@ -139,7 +139,7 @@ export class InputGraph {
       .with({type: 'operator'}, operator => {
         // TODO: refactor this
         // TODO: return error in case of invalid operator
-        let graphSources = this.sources.get(root);
+        let graphSources = this.sources.get(nodeID);
 
         if (!graphSources) {
           panic('root node has no sources');
@@ -151,56 +151,56 @@ export class InputGraph {
           panic('operator node has more than 2 sources');
         }
 
-        const [{nodeID: id1, targetHandle: handle1}, {nodeID: id2, targetHandle: handle2}] = graphSources;
+        const [edge1, edge2] = graphSources;
 
-        if (handle1 == null || handle2 == null) {
+        if (edge1.targetHandle == null || edge2.targetHandle == null) {
           panic('operator node has edge without handle');
         }
 
-        // handles for operator are either 'A' or 'B'
+        // handles IDs for operator node are either 'A' or 'B'
 
-        let leftId: NodeId;
-        let rightId: NodeId;
+        let left: EdgeFrom;
+        let right: EdgeFrom;
         
-        if (handle1 == 'A') {
-          assert(handle2 == 'B', 'Inconsistent operator handles');
+        if (edge1.targetHandle == 'A') {
+          assert(edge2.targetHandle == 'B', 'Inconsistent operator handles');
 
-          leftId = id1;
-          rightId = id2;
+          left = edge1;
+          right = edge2;
         } else {
-          assert(handle2 == 'A', 'Inconsistent operator handles');
-          assert(handle1 == 'B', 'Inconsistent operator handles');
+          assert(edge2.targetHandle == 'A', 'Inconsistent operator handles');
+          assert(edge1.targetHandle == 'B', 'Inconsistent operator handles');
 
-          leftId = id2;
-          rightId = id1;
+          left = edge2;
+          right = edge1;
         }
 
         return {
           type: 'operator',
           name: operator.name,
-          left: this.dfs(leftId),
-          right: this.dfs(rightId)
+          left: this.dfs(left),
+          right: this.dfs(right)
         }
       })
       .with({ type: 'list_data' }, (): InputTree => {
 
-          let sources_ = this.sources.get(root);
+          let sources_ = this.sources.get(nodeID);
 
           if (!sources_) { panic("no sources for node"); }
 
-          const sources = sources_.map(({nodeID: node, targetHandle: handle}) => {
-            if (handle === null) {
+          const sources = sources_.map(({nodeID, targetHandle}) => {
+            if (targetHandle === null) {
               panic("invalid null handle for data list node");
             }
-            return [node, handle] as [NodeId, string];
+            return {nodeID, targetHandle};
           });
 
-          sources.sort((l, r) => Number(l[1]) - Number(r[1]));
+          sources.sort((l, r) => Number(l.targetHandle) - Number(r.targetHandle));
 
           const operands: InputTree[] = [];
 
           for (const source of sources) {
-            operands.push(this.dfs(source[0]));
+            operands.push(this.dfs(source));
           }
 
           return {
