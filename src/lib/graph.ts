@@ -30,18 +30,23 @@ type InputNode =
   } |
   {
     type: 'result'
+  } |
+  {
+    type: 'closure'
   };
 
 
-//       Target Handle                    
-//             │                           
-//             │                           
-// ┌───────────┤                  ┌──────┐ 
-// │    ...    o  ◄────────────── │nodeID│ 
-// └───────────┘                  └──────┘ 
+//        targetHandle     sourceHandle                
+//             │                  │                    
+//             │                  │                    
+// ┌───────────┤                  ├────────┐           
+// │    ...    o ◄────────────────o nodeID │           
+// └───────────┘                  └────────┘           
+
 type EdgeFrom = {
   nodeID: string,
-  targetHandle: string | null
+  targetHandle: string | null,
+  sourceHandle: string | null,
 };
 
 //  this type represents the directed graph of the nodes and edges drawn
@@ -70,11 +75,13 @@ export class InputGraph {
       let src = edge.source;
       let target = edge.target;
 
-      const handle = edge['targetHandle'] == undefined ? null : edge.targetHandle;
+      const targetHandle = edge['targetHandle'] == undefined ? null : edge.targetHandle;
+      const sourceHandle = edge['sourceHandle'] == undefined ? null : edge.sourceHandle;
 
       (sources.get(target) ?? panic('edge not ID not in node list')).push({
         nodeID: src,
-        targetHandle: handle
+        targetHandle,
+        sourceHandle
       });
     }
     
@@ -188,11 +195,11 @@ export class InputGraph {
 
           if (!sources_) { panic("no sources for node"); }
 
-          const sources = sources_.map(({nodeID, targetHandle}) => {
-            if (targetHandle === null) {
+          const sources = sources_.map((edge) => {
+            if (edge.targetHandle === null) {
               panic("invalid null handle for data list node");
             }
-            return {nodeID, targetHandle};
+            return edge;
           });
 
           sources.sort((l, r) => Number(l.targetHandle) - Number(r.targetHandle));
@@ -208,12 +215,51 @@ export class InputGraph {
             operands: operands
           };
       })
+      .with({type: 'closure'}, (): InputTree => {
+
+        const {sourceHandle} = edge;
+
+        // TODO: move these to constants
+        if (sourceHandle == null || sourceHandle != 'arg' && sourceHandle != 'outer_result') {
+          return panic('invalid closure source handle');
+        }
+
+        const nodeName = nodeID.replaceAll('-', '_');
+
+        if (sourceHandle == 'arg') {
+          return {
+            type: 'closure_arg',
+            name: nodeName
+           }
+        }
+
+        assert(sourceHandle == 'outer_result', 'invalid closure source handle');
+
+        const intoThisNode = this.sources.get(nodeID) ?? panic('node not found in sources');
+
+        if (intoThisNode.length != 1) {
+          panic('closure does not have exactly one result connection');
+        }
+
+        const [resultEdge] = intoThisNode;
+
+        return {
+          type: 'closure',
+          name: nodeName,
+          body: this.dfs(resultEdge)
+        };
+      })
       .with({type: 'result'}, () => {
         panic('Unexpected result root command type')
       })
       .exhaustive()
   }
 }
+
+// TODO: validate that data doesn't flow out of closures
+// TODO: validate no cycles
+
+// TODO: move match branches to separate functions
 
 
 // Extracts the info of a UI (xyflow as of written) into a InputNode.
@@ -250,6 +296,12 @@ function inputNodeFromUINode(uiNode: types.UINodeInfo): InputNode  {
   if (uiNode.type == 'listData') {
     return {
       type: 'list_data',
+    }
+  }
+
+  if (uiNode.type == 'closure') {
+    return {
+      type: 'closure',
     }
   }
 

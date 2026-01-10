@@ -24,6 +24,15 @@ export type InputTree =
     name: nushell.Operator,
     left: InputTree,
     right: InputTree
+  } |
+  {
+    type: 'closure_arg',
+    name: string
+  } |
+  {
+    type: 'closure',
+    name: string,
+    body: InputTree
   }
 
 export type SyntaxTree =
@@ -51,6 +60,15 @@ export type SyntaxTree =
     name: nushell.Operator,
     left: SyntaxTree,
     right: SyntaxTree
+  } |
+  {
+    type: 'variable',
+    name: string,
+  } |
+  {
+    type: 'closure',
+    parameterName: string,
+    body:SyntaxTree
   };
 
 export namespace InputTree {
@@ -96,6 +114,17 @@ export namespace InputTree {
       .with({type: 'list_data'}, (list): SyntaxTree => ({
           type: 'list_literal',
           operands: list.operands.map(operand => toSyntaxTree(operand))
+        })
+      )
+      .with({type: 'closure_arg'}, (arg): SyntaxTree => ({
+          type: 'variable',
+          name: arg.name
+        })
+      )
+      .with({type: 'closure'}, (closure): SyntaxTree => ({
+          type: 'closure',
+          parameterName: closure.name,
+          body: toSyntaxTree(closure.body)
         })
       )
       .exhaustive();
@@ -194,6 +223,21 @@ export namespace SyntaxTree {
         }
         output.push(']');
         
+      })
+      .with({ type: 'closure' }, closure => {
+        output.push('{');
+        output.push('|');
+        output.push(closure.parameterName);
+        output.push('|');
+
+        render(closure.body, output);
+
+        output.push('}');
+      })
+
+      .with({ type: 'variable' }, variable => {
+        output.push('$');
+        output.push(variable.name);
       })
       .exhaustive();
   }
