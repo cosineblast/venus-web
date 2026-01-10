@@ -39,10 +39,18 @@ export namespace ListDataUINode {
   export type Data = {};
 }
 
+export namespace ClosureUINode {
+  export type Data = {
+    isDragTarget: boolean
+  };
+}
+
+
 export type UINodeInfo =
   Node<CommandUINode.Data, 'command'> |
   Node<ResultUINode.Data, 'result'> |
   Node<OperatorUINode.Data, 'operator'> |
   Node<DataUINode.Data, 'data'> |
-  Node<ListDataUINode.Data, 'listData'>;
+  Node<ListDataUINode.Data, 'listData'> | 
+  Node<ClosureUINode.Data, 'closure'>;
 

@@ -8,11 +8,12 @@
   import DataUINode from './ui/DataUINode.svelte';
   import OperatorUINode from './ui/OperatorUINode.svelte';
   import ListDataUINode from './ui/ListDataUINode.svelte';
+  import ClosureUINode from './ui/ClosureUINode.svelte';
 
   import RunnerBar from './ui/RunnerBar.svelte'
   import { PaneGroup, Pane, PaneResizer } from 'paneforge';
 
-  import { SvelteFlow, Background, type NodeTypes, type Edge } from '@xyflow/svelte';
+  import { SvelteFlow, Background, type NodeTypes, type Edge, useSvelteFlow, type Node } from '@xyflow/svelte';
 
   import { InputGraph } from './lib/graph';
 
@@ -21,26 +22,49 @@
   import * as nushell from './lib/nushell';
 
   import '@xyflow/svelte/dist/style.css';
-  import { err, ok, type Result } from './lib/util';
+  import { assert, err, ok, type Result } from './lib/util';
 
   import * as types from './ui/types';
+  import { type UINodeInfo } from './ui/types';
+
 
   const nodeTypes: NodeTypes = {
     command: CommandUINode,
     result: ResultUINode,
     operator: OperatorUINode,
     data: DataUINode,
-    listData: ListDataUINode
+    listData: ListDataUINode,
+    closure: ClosureUINode
   };
 
   // MARK: Model
-  let uiNodes: types.UINodeInfo[]  = $state.raw([
+  let uiNodes = $state.raw<types.UINodeInfo[]>([
     { id: 'result',
       type: 'result',
       position: { x: 0, y: 100 },
       data: {},
       deletable: false
     },
+
+    {
+      id: 'aaa',
+      type: 'closure',
+      position: { x: 0, y: 0 },
+      data: {
+        isDragTarget: false
+      },
+    },
+
+    {
+      id: 'bbb',
+      type: 'data',
+      position: { x: 0, y: 0 },
+      data: {
+        text: '123',
+        literalType: 'int'
+      },
+      parentId: 'aaa'
+    }
   ]);
 
  
@@ -198,6 +222,127 @@
       ];
   }
 
+  const { getIntersectingNodes } = useSvelteFlow();
+
+  function removeParentClosure(nodes: UINodeInfo[], targetNode: UINodeInfo): UINodeInfo[] {
+      if (targetNode.parentId) {
+        return nodes.map(node => {
+          if (node.id != targetNode.id) {
+            return node;
+          }
+
+          let parent_ = nodes.filter(node => node.id == targetNode.parentId);
+          assert(parent_.length == 1, 'Node does not have exactly one existing closure parent');
+          const parent = parent_[0];
+
+          return {
+            ...targetNode,
+
+            // so, why do we subtract the parent position to get our new position?
+            // when a node has a parentNode, xyflow interprets the child node's coordinates as being
+            // relative to their parent's origin, not to the origin of the screen.
+            // so when converting coordinates from one parent to another, we have to conver their coordinates
+            position: {
+              x: parent.position.x + targetNode.position.x,
+              y: parent.position.y + targetNode.position.y
+             },
+            parentId: undefined
+          }
+        })
+      } else {
+        return nodes;
+      }
+    }
+
+    function addToParentClosure(nodes: UINodeInfo[], targetNode: UINodeInfo, closure: Node): UINodeInfo[]  {
+        return nodes.map(node => {
+          if (node.id != targetNode.id) {
+            return node;
+          }
+
+          let parents = nodes.filter(node => node.id == targetNode.parentId);
+          const parent = parents.length > 0 ? parents[0] : null;
+
+          const newPosition = parent == null ? {
+            x: targetNode.position.x - closure.position.x,
+            y: targetNode.position.y - closure.position.y
+          } : {
+            x: (targetNode.position.x + parent.position.x) - closure.position.x,
+            y: (targetNode.position.y + parent.position.y) - closure.position.y
+          };
+
+          return {
+            ...targetNode,
+
+            position: newPosition,
+            parentId: closure.id
+          };
+        });
+    }
+
+  function updateNodeParent(nodes: UINodeInfo[], targetNode: UINodeInfo): UINodeInfo[] {
+    if (targetNode.type == 'result') {
+      return nodes;
+    }
+
+    const intersectingClosures = getIntersectingNodes(targetNode)
+      .filter(node => node.type == 'closure');
+
+    if (intersectingClosures.length == 0) {
+      return removeParentClosure(nodes, targetNode);
+    }
+
+    return addToParentClosure(nodes, targetNode, intersectingClosures[0]);
+  }
+
+  function removeClosureDragFlags(nodes: UINodeInfo[]): UINodeInfo[] {
+
+    return nodes.map(node =>  {
+      if (node.type != 'closure') {
+        return node;
+      }
+
+      return {
+        ...node,
+        data: {
+          isDragTarget: false
+        }
+      }
+    });
+  }
+
+  function onNodeDragRelease(targetNode: types.UINodeInfo | null) {
+    if (targetNode == null ) {
+      return;
+    }
+
+    uiNodes = removeClosureDragFlags(updateNodeParent(uiNodes, targetNode));
+  }
+
+  function onNodeDrag(targetNode: types.UINodeInfo | null) {
+    if (targetNode == null || targetNode.type == 'result') {
+      return;
+    }
+
+    const intersectingClosureIDs = new Set(getIntersectingNodes(targetNode)
+      .filter(node => node.type == 'closure')
+      .map(node => node.id)
+      );
+
+    uiNodes = uiNodes.map(node => {
+      if (node.type != 'closure') {
+        return node;
+      }
+
+      return {
+        ...node,
+        type: 'closure',
+        data: {
+          isDragTarget: intersectingClosureIDs.has(node.id)
+        }
+      };
+    })
+    }
 
 </script>
 
@@ -221,12 +366,17 @@
     <Pane>
       <PaneGroup direction="vertical">
 
+        <!--  TODO: Add highlight to closure when being dragged over -->
+
         <Pane>
             <SvelteFlow
                 bind:nodes={uiNodes}
                 bind:edges={uiEdges}
                 nodeTypes={nodeTypes}
-                fitView>
+                fitView
+                onnodedragstop={it => onNodeDragRelease(it.targetNode)}
+                onnodedrag={it => onNodeDrag(it.targetNode)}
+              >
               <Background />
             </SvelteFlow>
         </Pane>
