@@ -37,7 +37,6 @@ const NushellErrorSchema  = z.object({
 export async function executeNushell(source: string): Promise<Result> {
   await wasm_wrapper.default();
 
-  // TODO: use zod
   const result: RawNushellResult = NushellResultSchema.parse(wasm_wrapper.execute(source));
 
   return match(result)
@@ -58,8 +57,6 @@ export async function executeNushell(source: string): Promise<Result> {
 
 export async function nushellPrettify(value: unknown): Promise<util.Result<string, string>> {
   const json = JSON.stringify(value);
-
-  // TODO: zod validate this
   return executeNushell(`r##'${json}'## | from json | table`);
 }
 

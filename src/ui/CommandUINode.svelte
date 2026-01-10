@@ -1,10 +1,13 @@
 
 <script lang="ts">
+    import { COMMAND_INPUT_HANDLE_ID } from '../lib/graph';
   import * as types from './types';
   type Data = types.CommandUINode.Data;
   type Parameter = types.CommandUINode.Parameter;
 
   import { Handle, Position, type NodeProps, type Node, useSvelteFlow, useUpdateNodeInternals } from '@xyflow/svelte';
+
+  
 
   let { updateNodeData } = useSvelteFlow();
   const updateNodeInternals = useUpdateNodeInternals();
@@ -21,10 +24,7 @@
 
   let showingOptions = $state(false);
 
-  // this is the special identifier for the input name.
-  // TODO: make this a constant.
-
-  let handleNames = $derived((data.hasInput ? ['$INPUT$'] : []).concat(activeParameters))
+  let handleNames = $derived((data.hasInput ? [COMMAND_INPUT_HANDLE_ID] : []).concat(activeParameters))
 
   let percentageStep = $derived(100 / (1 + handleNames.length));
 

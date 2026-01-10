@@ -32,15 +32,24 @@ type InputNode =
     type: 'result'
   };
 
+
+//       Target Handle                    
+//             │                           
+//             │                           
+// ┌───────────┤                  ┌──────┐ 
+// │ implicit  o  ◄────────────── │nodeID│ 
+// └───────────┘                  └──────┘ 
+type EdgeFrom = {
+  nodeID: string,
+  targetHandle: string | null
+};
+
 //  this type represents the directed graph of the nodes and edges drawn
 //  by the user.
 export class InputGraph {
   private constructor(
     private nodeInfo: Map<NodeId, InputNode>,
-
-    // xyflow allows us to add a tag/handle to every edge.
-    // we store this information as the string in here
-    private sources: Map<NodeId, [NodeId, string | null][]>
+    private sources: Map<NodeId, EdgeFrom[]>
   ) { }
 
   // TODO: add input validation
@@ -48,8 +57,7 @@ export class InputGraph {
     
     const nodeInfo: Map<NodeId, InputNode> = new Map();
 
-    // TODO: use record instead of pair
-    const sources: Map<NodeId, [NodeId, string | null][]> = new Map();
+    const sources: Map<NodeId, EdgeFrom[]> = new Map();
 
     for (let uiNode of uiNodes) {
       const node = inputNodeFromUINode(uiNode);
@@ -64,7 +72,10 @@ export class InputGraph {
 
       const handle = edge['targetHandle'] == undefined ? null : edge.targetHandle;
 
-      (sources.get(target) ?? panic('edge not ID not in node list')).push([src, handle]);
+      (sources.get(target) ?? panic('edge not ID not in node list')).push({
+        nodeID: src,
+        targetHandle: handle
+      });
     }
     
     return new InputGraph(nodeInfo,  sources);
@@ -81,9 +92,9 @@ export class InputGraph {
       return err('too many nodes linked to result node');
     }
 
-    let [rootID, _]  = resultSources[0];
+    let {nodeID}  = resultSources[0];
 
-    return ok(this.dfs(rootID));
+    return ok(this.dfs(nodeID));
   }
   
   // creates a InputTree out of a section of a graph, starting at 'root'.
@@ -101,14 +112,13 @@ export class InputGraph {
           panic('command node is in DFS but has no sources');
         }
 
-        const inputSource = graphSources.filter(source => source[1] == '$INPUT$');
-        // TODO: save this constant to a constant
-        const input = inputSource.length == 0 ? null : this.dfs(inputSource[0][0]);
+        const inputSource = graphSources.filter(source => source.targetHandle == COMMAND_INPUT_HANDLE_ID);
+        const input = inputSource.length == 0 ? null : this.dfs(inputSource[0].nodeID);
 
         const parameters =
           graphSources
-          .filter(source => source[1] != '$INPUT$')
-          .map(source => [source[1], this.dfs(source[0])] as [string, InputTree])
+          .filter(source => source.targetHandle != COMMAND_INPUT_HANDLE_ID)
+          .map(source => [source.targetHandle, this.dfs(source.nodeID)] as [string, InputTree])
 
         const switches = command.switches;
 
@@ -141,7 +151,7 @@ export class InputGraph {
           panic('operator node has more than 2 sources');
         }
 
-        const [[id1, handle1], [id2, handle2]] = graphSources;
+        const [{nodeID: id1, targetHandle: handle1}, {nodeID: id2, targetHandle: handle2}] = graphSources;
 
         if (handle1 == null || handle2 == null) {
           panic('operator node has edge without handle');
@@ -178,7 +188,7 @@ export class InputGraph {
 
           if (!sources_) { panic("no sources for node"); }
 
-          const sources = sources_.map(([node, handle]) => {
+          const sources = sources_.map(({nodeID: node, targetHandle: handle}) => {
             if (handle === null) {
               panic("invalid null handle for data list node");
             }
@@ -209,7 +219,6 @@ export class InputGraph {
 // Extracts the info of a UI (xyflow as of written) into a InputNode.
 // throws if the data is invalid.
 //
-// TODO: use typebox or zod to validate input
 function inputNodeFromUINode(uiNode: types.UINodeInfo): InputNode  {
   if (uiNode.id == 'result' || uiNode.type == 'result') {
     return { type: 'result' }
@@ -247,3 +256,8 @@ function inputNodeFromUINode(uiNode: types.UINodeInfo): InputNode  {
   panic('unknown ui node type');
 }
 
+
+// we use a special identifier to identify the input handle in command UI nodes
+// considering we just use the name of the parameters as handle IDs, this
+// shouldn't clash with a possible parameter name.
+export const COMMAND_INPUT_HANDLE_ID = '$INPUT$';
