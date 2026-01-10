@@ -26,7 +26,7 @@
 
   import * as types from './ui/types';
   import { type UINodeInfo } from './ui/types';
-
+  import { Subject, throttleTime } from 'rxjs';
 
   const nodeTypes: NodeTypes = {
     command: CommandUINode,
@@ -344,6 +344,12 @@
     })
     }
 
+  const nodeDragEvents = new Subject<types.UINodeInfo | null>();
+
+  nodeDragEvents
+    .pipe(throttleTime(50))
+    .subscribe(onNodeDrag);
+  
 </script>
 
 <main>
@@ -375,7 +381,7 @@
                 nodeTypes={nodeTypes}
                 fitView
                 onnodedragstop={it => onNodeDragRelease(it.targetNode)}
-                onnodedrag={it => onNodeDrag(it.targetNode)}
+                onnodedrag={it => nodeDragEvents.next(it.targetNode)}
               >
               <Background />
             </SvelteFlow>
