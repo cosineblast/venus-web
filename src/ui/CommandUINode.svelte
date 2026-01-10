@@ -68,7 +68,7 @@
 
 </script>
 
-<div class="command-node">
+<div class="command-node code-font">
   { data.label }
 
   {#if data.parameters.filter(parameter => !parameter.required).length > 0 }

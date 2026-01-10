@@ -11,7 +11,7 @@
   let { updateNodeData } = useSvelteFlow();
 </script>
 
-<div class="data-node">
+<div class="data-node code-font">
   
     <!-- why not use input here?
       it's because its content doesn't grow with its input -->

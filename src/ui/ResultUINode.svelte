@@ -6,7 +6,7 @@
 
 </script>
 
-<div class="command-node">
+<div class="command-node code-font">
   Result
 </div>
 

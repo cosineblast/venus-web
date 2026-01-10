@@ -36,7 +36,7 @@
     </right-part>
   </header>
 
-  <div class="code-result pt-mono-regular">
+  <div class="code-result code-font">
 
       {#if selectedDisplay == 'output'}
           {#if output.type == 'ok'}

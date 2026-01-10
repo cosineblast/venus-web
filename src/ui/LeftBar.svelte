@@ -127,7 +127,7 @@ const operatorOptions: {name: nushell.Operator , placeholder: string}[] =  [
 
         {#each commands as command, i (command.name)}
           <button onclick={() => onCommandClick(i)}>
-            <span> {command.name} </span>
+            <span class="code-font"> {command.name} </span>
             <span> {command.category} </span>
           </button>
         {/each}
@@ -149,8 +149,8 @@ const operatorOptions: {name: nushell.Operator , placeholder: string}[] =  [
       <command-list>
         {#each dataOptions as option (option.name)}
           <button onclick={() => onDataOptionClick(option.name, option.placeholder)}>
-            <span> {option.name} </span>
-            <span> {option.placeholder} </span>
+            <span class="code-font"> {option.name} </span>
+            <span class="code-font"> {option.placeholder} </span>
           </button>
         {/each}
       </command-list>
@@ -168,7 +168,7 @@ const operatorOptions: {name: nushell.Operator , placeholder: string}[] =  [
       
         {#each operatorOptions as option (option.name)}
           <button onclick={() => onOperatorOptionClick(option.name)}>
-            <span> {option.name} </span>
+            <span class="code-font"> {option.name} </span>
             <span> {option.placeholder} </span>
           </button>
         {/each}
