@@ -389,6 +389,7 @@
                 fitView
                 onnodedragstop={it => onNodeDragRelease(it.targetNode)}
                 onnodedrag={it => nodeDragEvents.next(it.targetNode)}
+                selectionOnDrag={false}
               >
               <Background />
             </SvelteFlow>

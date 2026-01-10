@@ -6,22 +6,33 @@
   import * as types from './types';
   type Data = types.DataUINode.Data;
 
-  let { id, data }: NodeProps<Node<Data>> = $props();
+  let { id, data, selected }: NodeProps<Node<Data>> = $props();
 
   let { updateNodeData } = useSvelteFlow();
 </script>
 
 <div class="data-node">
   
-  <input
-        id="text"
-        name="text"
-        value={data.text}
-        oninput={(evt) => {
-          updateNodeData(id, { text: (evt.target as any).value });
-        }}
-        class="nodrag"
-      />
+  {#if selected}
+
+    <!-- why not use input here?
+      it's because its content doesn't grow with its input -->
+    <!-- TODO: make this accessible -->
+
+    <span bind:innerText={() => {
+        return data.text
+      }, (text) => {
+        updateNodeData(id, { text })
+      }} contenteditable
+      role="textbox"
+      aria-multiline="false"
+    > </span>
+
+  {:else}
+    <span> {data.text.trim() == '' ? '...' : data.text} </span>
+
+
+  {/if}
 
   <info-section>
       <div> {data.literalType} </div>
@@ -41,9 +52,15 @@
 
 <style>
 
-  input {
-    width: 100px;
+  .data-node > span {
+    padding-left: 4px;
+    padding-right: 4px;
+    min-width: 40px;
     text-align: center;
+  }
+
+  .data-node > span[contenteditable] {
+    border-bottom: 1px solid gray;
   }
 
   .data-node {
