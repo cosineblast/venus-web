@@ -1,7 +1,7 @@
 
 <script lang="ts">
   import { match, P } from 'ts-pattern';
-  import LeftBar, { type Command as LeftBarCommand } from './ui/LeftBar.svelte';
+  import LeftBar, { type DataOption, type Command as LeftBarCommand } from './ui/LeftBar.svelte';
 
   import ResultUINode from './ui/ResultUINode.svelte';
   import CommandUINode from './ui/CommandUINode.svelte';
@@ -45,26 +45,6 @@
       data: {},
       deletable: false
     },
-
-    {
-      id: 'aaa',
-      type: 'closure',
-      position: { x: 0, y: 0 },
-      data: {
-        isDragTarget: false
-      },
-    },
-
-    {
-      id: 'bbb',
-      type: 'data',
-      position: { x: 0, y: 0 },
-      data: {
-        text: '123',
-        literalType: 'int'
-      },
-      parentId: 'aaa'
-    }
   ]);
 
  
@@ -185,27 +165,37 @@
 
   }
 
-  function onDataOptionClick(name: nushell.AtomicLiteralType | 'list', placeholder: string) {
+  function onDataOptionClick(name: DataOption, placeholder: string) {
 
+    const id = self.crypto.randomUUID();
+    const position = { x: 0, y: 0 };
+    
     if (name == 'list') {
-      uiNodes = [...uiNodes, 
-        { id: self.crypto.randomUUID(),
-          type: 'listData',
-          position: { x: 0, y: 0 },
-          data: {},
-          deletable: true
+      uiNodes = [...uiNodes, {
+        id,
+        type: 'listData',
+        position,
+        data: {}
+      } ];
+    } else if (name == 'closure') {
+      uiNodes = [...uiNodes,  {
+        id,
+        type: 'closure',
+        position,
+        data: {
+            isDragTarget: false
+          }
         }
       ];
     } else {
-      uiNodes = [...uiNodes, 
-        { id: self.crypto.randomUUID(),
-          type: 'data',
-          position: { x: 0, y: 0 },
-          data: {
+      uiNodes = [...uiNodes,  {
+        id,
+        type: 'data',
+        position,
+        data: {
             text: placeholder,
             literalType: name,
           },
-          deletable: true
         }
       ];
     }

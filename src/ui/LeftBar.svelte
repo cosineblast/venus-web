@@ -8,6 +8,10 @@ export type Command  = {
   category: string
 }
 
+
+export type DataOption =
+  nushell.AtomicLiteralType | 'list' | 'closure';
+
 </script>
 
 <script lang="ts">
@@ -17,7 +21,7 @@ type Props = {
   category: 'commands' | 'data' | 'operators',
   onCategoryClick: (category: 'commands' | 'data' | 'operators') => void,
   onCommandClick: (index: number) => void,
-  onDataOptionClick: (name: nushell.AtomicLiteralType | 'list', placeholder: string) => void,
+  onDataOptionClick: (name: DataOption, placeholder: string) => void,
   onOperatorOptionClick: (name: nushell.Operator) => void,
   searchValue: unknown
 }
@@ -25,7 +29,7 @@ type Props = {
 let { commands, category, onCategoryClick, onCommandClick, onDataOptionClick, onOperatorOptionClick, searchValue = $bindable() }: Props = $props();
 
 
-const dataOptions: {name: nushell.AtomicLiteralType, placeholder: string}[] =  [
+const dataOptions: {name: DataOption, placeholder: string}[] =  [
       {
         name: 'int',
         placeholder: '123'
@@ -54,6 +58,14 @@ const dataOptions: {name: nushell.AtomicLiteralType, placeholder: string}[] =  [
         name: 'datetime',
         placeholder: '1987-11-14'
       },
+      {
+        name: 'list',
+        placeholder: '[1, 2, 3]'
+      },
+      {
+        name: 'closure',
+        placeholder: 'λx. x'
+      }
 ];
 
 const operatorOptions: {name: nushell.Operator , placeholder: string}[] =  [
@@ -141,11 +153,6 @@ const operatorOptions: {name: nushell.Operator , placeholder: string}[] =  [
             <span> {option.placeholder} </span>
           </button>
         {/each}
-
-        <button onclick={() => onDataOptionClick('list', 'list of values')}>
-          <span> list </span>
-          <span> [1, 2, 3] </span>
-        </button>
       </command-list>
 
 
@@ -237,10 +244,4 @@ const operatorOptions: {name: nushell.Operator , placeholder: string}[] =  [
   search-bar > input {
     flex-grow: 1;
   }
-
-  .bottom-border {
-    border-bottom: 1px solid black;
-    margin-bottom: 10px;
-  }
-
 </style>

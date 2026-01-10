@@ -28,24 +28,24 @@ let { data, selected }: NodeProps<Node<types.ClosureUINode.Data>> = $props();
 
 <Handle type="source" id="outer_result" position={Position.Bottom} />
 
-<div class="root {data.isDragTarget ? 'drag_target' : ''}">
+<div class="closure-root {data.isDragTarget ? 'drag_target' : ''}">
 
 </div>
 
 <style>
 
-  div.root {
+  div.closure-root {
     height: 100%;
     width: 200px;
     height: 200px;
   }
 
-  :global(.svelte-flow .svelte-flow__node.parent) {
+  :global(.svelte-flow .svelte-flow__node):has(> .closure-root) {
     background-color: rgb(0, 0, 255, 0.05);
     border: 1px dashed gray;
   }
 
-  :global(.svelte-flow .svelte-flow__node.parent):has(.drag_target) {
+  :global(.svelte-flow .svelte-flow__node):has(> .drag_target) {
     color: red;
     border: 2px dashed blue;
   }
