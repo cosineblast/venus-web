@@ -381,8 +381,6 @@
     <Pane>
       <PaneGroup direction="vertical">
 
-        <!--  TODO: Add highlight to closure when being dragged over -->
-
         <Pane>
             <SvelteFlow
                 bind:nodes={uiNodes}
