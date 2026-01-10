@@ -13,8 +13,6 @@
 
 <div class="data-node">
   
-  {#if selected}
-
     <!-- why not use input here?
       it's because its content doesn't grow with its input -->
     <!-- TODO: make this accessible -->
@@ -26,13 +24,8 @@
       }} contenteditable
       role="textbox"
       aria-multiline="false"
+      class="{selected ? 'selected' : ''}"
     > </span>
-
-  {:else}
-    <span> {data.text.trim() == '' ? '...' : data.text} </span>
-
-
-  {/if}
 
   <info-section>
       <div> {data.literalType} </div>
@@ -59,7 +52,7 @@
     text-align: center;
   }
 
-  .data-node > span[contenteditable] {
+  .data-node.selected {
     border-bottom: 1px solid gray;
   }
 
