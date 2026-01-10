@@ -13,7 +13,7 @@
   import RunnerBar from './ui/RunnerBar.svelte'
   import { PaneGroup, Pane, PaneResizer } from 'paneforge';
 
-  import { SvelteFlow, Background, type NodeTypes, type Edge, useSvelteFlow, type Node } from '@xyflow/svelte';
+  import { SvelteFlow, Background, type NodeTypes, type Edge, useSvelteFlow, type Node, type Rect } from '@xyflow/svelte';
 
   import { InputGraph } from './lib/graph';
 
@@ -222,7 +222,7 @@
       ];
   }
 
-  const { getIntersectingNodes } = useSvelteFlow();
+  const { getIntersectingNodes, getNodesBounds } = useSvelteFlow();
 
   function removeParentClosure(nodes: UINodeInfo[], targetNode: UINodeInfo): UINodeInfo[] {
       if (targetNode.parentId) {
@@ -280,13 +280,21 @@
         });
     }
 
+  function contains(parentID: string, childID: string): boolean {
+    const rectEquals = (left: Rect, right: Rect): boolean =>
+      left.x == right.x && left.y == right.y && left.width == right.width && left.height == right.height;
+
+    return rectEquals(getNodesBounds([childID, parentID]), getNodesBounds([parentID]));
+  }
+
   function updateNodeParent(nodes: UINodeInfo[], targetNode: UINodeInfo): UINodeInfo[] {
     if (targetNode.type == 'result') {
       return nodes;
     }
 
     const intersectingClosures = getIntersectingNodes(targetNode)
-      .filter(node => node.type == 'closure');
+      .filter(node => node.type == 'closure')
+      .filter(node => contains(node.id, targetNode.id));
 
     if (intersectingClosures.length == 0) {
       return removeParentClosure(nodes, targetNode);
@@ -326,8 +334,9 @@
 
     const intersectingClosureIDs = new Set(getIntersectingNodes(targetNode)
       .filter(node => node.type == 'closure')
+      .filter(node => contains(node.id, targetNode.id))
       .map(node => node.id)
-      );
+    );
 
     uiNodes = uiNodes.map(node => {
       if (node.type != 'closure') {
@@ -342,7 +351,7 @@
         }
       };
     })
-    }
+  }
 
   const nodeDragEvents = new Subject<types.UINodeInfo | null>();
 
